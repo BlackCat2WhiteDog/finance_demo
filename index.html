@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<title>MailFlow</title>
+<a href="agents.html">进入智能体工作台</a>
+<script>
+const [,page,id]=location.hash.match(/^#(Agents|Jira|Outlook)(?:\/([0-9]+))?$/)||[]
+location.replace((page||'Agents').toLowerCase()+'.html'+(id?'#'+id:''))
+</script></html>

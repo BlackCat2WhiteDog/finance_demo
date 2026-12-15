@@ -1,18 +1,21 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en-US">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Outlook · 收件箱 | MailFlow</title>
+  <title>Outlook · Inbox | MailFlow</title>
   <link rel="stylesheet" href="mailflow.css">
 </head>
 <body class="outlook" data-page="Outlook">
   <header></header>
-  <main aria-label="收件箱"></main>
+  <main aria-label="Inbox"></main>
   <dialog></dialog>
+  <script src="apac.js"></script>
+  <script src="workflow.js"></script>
+  <script src="session.js"></script>
   <script src="mailflow.js"></script>
   <script src="employee.js"></script>
   <script src="inbox.js"></script>
-  <script>start()</script>
+  <script>offline ? start() : boot()</script>
 </body>
 </html>

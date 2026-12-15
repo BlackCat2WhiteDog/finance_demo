@@ -1,17 +1,20 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en-US">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Jira · 服务仪表盘 | MailFlow</title>
+  <title>Jira · Service dashboard | MailFlow</title>
   <link rel="stylesheet" href="mailflow.css">
 </head>
 <body class="jira" data-page="Jira">
   <header></header>
-  <main aria-label="服务仪表盘"></main>
+  <main aria-label="Service dashboard"></main>
   <dialog></dialog>
+  <script src="apac.js"></script>
+  <script src="workflow.js"></script>
+  <script src="session.js"></script>
   <script src="mailflow.js"></script>
   <script src="jira.js"></script>
-  <script>start()</script>
+  <script>offline ? start() : boot()</script>
 </body>
 </html>

@@ -12,9 +12,9 @@
 
 1. 从左侧 **Chat** 进入，展开公司，选择地区。**Posts** 按时间显示邮件主帖和手动创建的帖子。
 2. 选择 **Start a post**，关联该频道中的一项任务，填写主题和正文，点击 **Post**。在帖子底部选择 **Reply** 跟帖。帖子和跟帖仅保存在本人工作区，不对外发送。
-3. 邮件主帖支持查看分类、区域、进度和历史。点击 **Review** 核对业务分类。点击 **Mai · Manage task** 修改优先级、选择下一步或预览模拟回信，并点 **Confirm**。原始来信和任务通过同一工单号关联。
+3. 邮件主帖支持查看分类、区域、进度和历史。点击 **Review** 核对业务分类。点击 **Mai · Manage task** 修改优先级、调整案例状态或预览模拟回信，并点 **Confirm**。原始来信和任务通过同一工单号关联。
 4. **Tasks** 可筛选频道任务，**Edit tasks** 可勾选任务并批量修改优先级或推进流程。预览后点击 **Apply changes**。不支持查看全员任务或跨账号转派。
-5. 点击信封图标或从 Outlook 选择 **Simulate email**。使用本人负责的市场，保留默认值即可测试。新来信自动进入相应频道。明确匹配的来信自动生成模拟回复并进入第 1 步的 In progress。不会向真实邮箱发信。
+5. 点击信封图标或从 Outlook 选择 **Simulate email**。使用本人负责的市场，保留默认值即可测试。新来信自动进入相应频道。明确匹配的来信自动生成模拟回复并进入 In progress。不会向真实邮箱发信。
 
 ![Channel posts](posts-preview.png)
 
@@ -69,15 +69,22 @@
 
 ## 6. 在 Jira 中核对结果
 
-### 17 步顺序流转
+### Jira 子任务与案例关闭
 
-每张工单独立从第 1 步开始，按 [17 个业务分类的编号](CASES.md) 依次推进。流程沿用原工单编号、客户、邮件、负责人和优先级，不生成重复任务。来信类别始终独立保存，修正分类不会跳步。此顺序为本项目的演示设定。
+17 个业务分类相互独立。系统用本地规则识别邮件，为该类别创建基础子任务，并从主题和正文中匹配条款、日期、金额比例、请求编号等信息，补充具体待办。未能分类的来信需要先在 Teams 频道点击 **Review** 确认类别。
 
-1. 进入 [Jira](jira.html)，选择 **All projects** 或单个客户。左侧默认 **Workflow steps** 按当前步骤统计。切换 **Business categories** 按来信类别统计。点击行筛选，点击 **Clear filter** 还原。
-2. 打开工单，查看进度条和 **History**。从 **Task status** 选择 **In progress** 开始处理。核对检查点后，选择 **Complete step and advance**，点击 **Confirm status**。确认只推进一步，新步骤状态为 **To do**。也可以直接从 To do 确认完成当前步骤。
-3. 选择 **Return to previous step** 可退回一步重新处理。第 1 步不能再退。**Cancel** 不保存修改。
-4. 第 17 步选择 **Finish workflow** 后才进入 **Done**。**Reopen** 在第 17 步重新打开。升级前已经关闭的任务保留原状态，不补造流程历史，若重新打开则从第 1 步开始。
-5. 原始分类为 **Needs review** 时，先在 Chat 帖子通过 **Review** 确认来信类别。小麦模拟回复只会开始当前步骤，不自动完成。检查点由操作人核实，系统不会验证实际业务凭证。
+1. 在 [Jira](jira.html) 的 **Business categories** 中选择分类，打开案例查看子任务编号和完成进度。
+2. 每个子任务可以独立选择 **To do**、**In progress** 或 **Done**。选择后立即保存，底部 **Cancel** 仅取消未确认的案例状态变更。首次处理子任务会启动案例。
+3. 全部子任务完成后，选择 **Case status → Close case → Confirm status**。Teams 单项和批量关闭也要求所有选中案例各自满足条件。模拟回复不会完成子任务。
+4. **Reopen** 保留已完成子任务，可单独退回需复核的项目。修正分类会重新生成子任务，有进度时会提示确认。旧版开放案例保留原状态并生成子任务，旧版已关闭案例重新打开时才生成。
+
+例如 HSBC Australia 的 AU-GL-482 来信属于第 10 类，生成 6 项待办，包含核对第 12.3 条、确认通知期修改和生效日期、提供修订稿等。处理人应结合原邮件核对规则未识别的细节。
+
+### 团队分派
+
+Jira 看板中每张案例卡片逐项显示子任务、负责人和状态。长标题可悬停查看，点击卡片进入详情。每项的 **Assignee** 和 **Status** 独立保存，默认负责人为案例负责人。已关闭案例须重新打开才可调整。
+
+本地静态页面可演示分派。多人协作请启动登录服务，使用不同浏览器配置登录 APAC 团队账号。被分派人可在 Jira 顶部 **Subtasks assigned to me** 更新自己收到的子任务。此区域独立于下方的个人案例筛选。分派仅共享子任务编号、标题、状态和案例负责人等必要信息，原始来信和其他子任务仍归案例负责人。转派或关闭案例后，该项会从原接收人的列表移除。
 
 ### 回归测试
 
@@ -88,11 +95,12 @@ node test-apac.cjs
 node test-workflow.cjs
 node test-workflow-ui.cjs
 node test-private.cjs
+node test-australia-ui.cjs
 ```
 
-- [workflow.js](workflow.js) 定义各步骤检查点、状态变更和历史记录。
-- [test-workflow.cjs](test-workflow.cjs) 验证 17 类来信依次走完 17 步、非法操作、重开、退回和兼容处理。
-- [test-workflow-ui.cjs](test-workflow-ui.cjs) 验证 Jira、频道和 Mai 跨页同步、取消、刷新、批量推进、过期提交拦截和移动端宽度。
+- [workflow.js](workflow.js) 定义子任务进度、关闭条件和历史记录。
+- [test-workflow.cjs](test-workflow.cjs) 验证 17 类来信的子任务生成、关闭限制、重开和旧数据兼容。
+- [test-workflow-ui.cjs](test-workflow-ui.cjs) 验证 Jira 子任务更新、刷新、重开、Teams 单项和批量关闭限制及移动端宽度。
 
 
 - [test-private.cjs](test-private.cjs) 用两个独立浏览器上下文验证登录、发帖、跟帖、查询范围、链接隔离和退出。

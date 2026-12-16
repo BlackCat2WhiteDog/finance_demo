@@ -46,7 +46,12 @@ function reviewCase(id){
    const form=new FormData(e.target)
    refreshData()
    const target=data.find(x=>x.id===id)
-   target.category=Number(form.get('category'));target.type=categoryName(target.category)
+   if(target.category!==Number(form.get('category'))){
+    if(target.status===2)return modal('Closed case','Reopen the case before changing its category.')
+    if(target.subtasks.some(s=>s.status)&&!confirm('Changing category replaces existing subtasks and resets their progress. Continue?'))return
+    target.category=Number(form.get('category'));target.type=categoryName(target.category)
+    target.subtasks=buildSubtasks(target)
+   }
    target.area=form.get('market');target.reviewed=true
    target.owner=sessionUser
    save();dlg.close();query="";renderPage()

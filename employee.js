@@ -7,13 +7,13 @@ function respond(m){
 }
 function answer(m,q){
  if(/^(send reply|reply|send a reply|auto reply|处理并回复|自动回复|回复邮件)[.!]?$/i.test(q))return respond(m)
- const actions={'start work':1,'mark done':2,'complete step':2,'finish workflow':2,'reopen':0,'previous step':'back','开始处理':1,'标记完成':2,'重新打开':0}
+ const actions={'start work':1,'mark done':2,'close case':2,'reopen':0,'开始处理':1,'标记完成':2,'重新打开':0}
  const command=q.toLowerCase()
  if(Object.hasOwn(actions,command)){
    const change=transition(m,actions[command],'Mai')
-   return change.error||key(m)+' · '+change.text+' · '+categoryName(change.step)
+   return change.error||key(m)+' · '+change.text+' · '+categoryName(m.category)
  }
- if(/workflow|current step/i.test(q))return progressText(m)+' · '+checkpoints[workflowStep(m)][m.status]
+ if(/workflow|current step/i.test(q))return progressText(m)+' · '+stage(m)
  if(/reply|response|draft|回复|草稿/i.test(q))return m.reply?'Simulated reply to '+m.from+'\n'+m.reply.body:'Draft\n'+draft(m)+'\n\nType “Send reply” to simulate sending.'
  if(/classif|categor|case type/i.test(q))return m.type+' · '+(m.signals.map(x=>x.evidence).join(', ')||'Manual review')
  if(/account manager|regional manager|aia contact/i.test(q))return region(m)+' · '+owners[accountIndex(m)]+' · '+accountEmail(m)
@@ -23,7 +23,7 @@ function answer(m,q){
  if(/coverage|covered|approved|payout|settlement/i.test(q))return 'Coverage and payment decisions require a policy review. No decision has been made by this assistant. '+analyze(m).advice
  if(/cause|recovery|how long|原因/i.test(q))return 'The review timeline requires confirmation from '+owners[assignee(m)]+'.\n'+analyze(m).advice
  if(/how|next|suggest|fix|resolve|help|处理|建议/i.test(q))return analyze(m).advice
- return 'I’m Mai. Ask me to summarize the email, suggest next steps or check status. To update the task, type “Start work”, “Complete step” or “Reopen”.'
+ return 'I’m Mai. Ask me to summarize the email, suggest next steps or check status. To update the task, type “Start work”, “Close case” or “Reopen”.'
 }
 function sentLink(m){
   return m.reply?`<a class="link" href="#sent-${m.id}">View automatic reply ${icon('arrow')}</a>`:''

@@ -4,7 +4,7 @@ function manage(id){
  const m=myTasks().find(t=>t.id===id)
  if(!m)return
  const snapshot=JSON.stringify(m)
- const actions=[...(m.status===2?['Reopen']:[...(m.status===0?['Start work']:[]),workflowStep(m)===lastStep?'Finish workflow':'Complete step',...(workflowStep(m)>1?['Previous step']:[])]),...(!m.reply?['Send reply']:[])]
+ const actions=[...(m.status===2?['Reopen']:[...(m.status===0?['Start work']:[]),'Close case']),...(!m.reply?['Send reply']:[])]
  modal(key(m)+' · Manage task',`<p class="body">${esc(m.title)}</p>${flowSummary(m)}<p class="hint">${esc(analyze(m).advice)}</p>
  <label>Priority<select id="priority">${opts(priorities,m.level)}</select></label>
  <label>Action<select id="operation"><option>Keep status</option>${actions.map(x=>'<option>'+x+'</option>').join('')}</select></label><p class="body" id="preview"></p>
@@ -27,7 +27,7 @@ function bulk(){
  const m=activeChannel(),items=myTasks().filter(x=>matches(x,query)&&pathOf(x)===pathOf(m)&&(categoryFilter<0||categoryFilter===x.category))
  modal('Edit channel tasks',`<form>${items.map(t=>`<label class="flex"><input type="checkbox" style="width:auto" name="ids" value="${t.id}">${key(t)} · ${esc(t.title)}</label>`).join('')}
  <label>Priority<select name="level"><option value="-1">Keep current</option>${opts(priorities,-1)}</select></label>
- <label>Status<select name="action"><option value="-1">Keep current</option><option value="1">Start work</option><option value="2">Complete one step</option><option value="0">Reopen</option></select></label><button class="btn primary">Preview changes</button></form>`)
+ <label>Status<select name="action"><option value="-1">Keep current</option><option value="1">Start work</option><option value="2">Close case</option><option value="0">Reopen</option></select></label><button class="btn primary">Preview changes</button></form>`)
  $('dialog form').onsubmit=e=>{
  e.preventDefault();const f=new FormData(e.target),targets=items.filter(t=>f.getAll('ids').includes(String(t.id)))
  const action=+f.get('action'),priority=+f.get('level')
@@ -61,8 +61,8 @@ function personalAnswer(q){
  const ids=q.toUpperCase().match(/[A-Z]+-\d+/g)||[]
  const tasks=myTasks()
  if(ids.some(id=>!tasks.some(t=>key(t)===id)))return denied
- if(/assign |reassign|transfer|mark .*done|complete step|change |update |delete|send reply|转派|删除|修改/i.test(q))return 'This chat is read-only. Manage your tasks in Chat → Teams and channels.'
- if(ids.length)return tasks.filter(t=>ids.includes(key(t))).map(t=>[key(t)+' · '+t.title,pathOf(t)+' · '+t.type,'Assigned to '+owners[sessionUser]+' · '+mailboxes[sessionUser],states[t.status]+' · '+priorities[t.level]+' priority',progressText(t),t.body,analyze(t).advice,t.reply?'Simulated reply: '+t.reply.body:'No reply yet'].join('\n')).join('\n\n')
+ if(/assign |reassign|transfer|mark .*done|close case|change |update |delete|send reply|转派|删除|修改/i.test(q))return 'This chat is read-only. Manage your tasks in Chat → Teams and channels.'
+ if(ids.length)return tasks.filter(t=>ids.includes(key(t))).map(t=>[key(t)+' · '+t.title,pathOf(t)+' · '+t.type,'Assigned to '+owners[sessionUser]+' · '+mailboxes[sessionUser],states[t.status]+' · '+priorities[t.level]+' priority',progressText(t),...t.subtasks.map(s=>s.title+' · '+states[s.status]),t.body,analyze(t).advice,t.reply?'Simulated reply: '+t.reply.body:'No reply yet'].join('\n')).join('\n\n')
  let list=tasks
  const status=/open|unfinished|未完成/i.test(q)?3:/in progress|进行中/i.test(q)?1:/to do|pending|待处理/i.test(q)?0:/done|completed|已完成/i.test(q)?2:-1
  if(status!==-1)list=list.filter(t=>status===3?t.status!==2:t.status===status)
@@ -73,7 +73,7 @@ function personalAnswer(q){
  const market=regions.find(([,r])=>r.test(q))
  if(market)list=list.filter(t=>region(t)===market[0])
  if(status<0&&level<0&&client<0&&!market&&!/my|tasks?|progress|overview|summary|工单|任务|进度|全部/i.test(q))return 'Ask for “Show all my tasks” or enter one of your task IDs for details.'
- return ['My tasks · '+list.length+' results',states.map((s,i)=>s+' '+list.filter(t=>t.status===i).length).join(' · '),...list.map(t=>key(t)+' · '+t.title+'\n'+states[t.status]+' · '+priorities[t.level]+' priority · Step '+workflowStep(t)+'/17')].join('\n\n')
+ return ['My tasks · '+list.length+' results',states.map((s,i)=>s+' '+list.filter(t=>t.status===i).length).join(' · '),...list.map(t=>key(t)+' · '+t.title+'\n'+states[t.status]+' · '+priorities[t.level]+' priority · '+progressText(t))].join('\n\n')
 }
 function personalAsk(q){
  if(!q.trim())return

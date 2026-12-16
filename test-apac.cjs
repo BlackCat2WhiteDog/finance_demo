@@ -32,7 +32,7 @@ assert(eml.includes('Subject: '+au.title)&&eml.includes(au.name+' <'+au.from+'>'
 assert.equal(au.category,10)
 assert.equal(accountEmail(au),'yue@aia.com')
 assert.equal(au.status,1)
-assert.equal(au.step,1)
+assert(au.subtasks.length>0)
 assert.equal(au.id,3018)
 const old=[{id:3018,status:2}]
 assert(addAustraliaDemo(old))

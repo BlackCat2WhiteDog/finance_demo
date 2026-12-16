@@ -7,7 +7,8 @@ function ownRows(rows){return rows.filter(m=>assignee(m)===sessionUser)}
 function refreshData(){data=ownRows(localRows())}
 function initializeRows(){
  const rows=localRows()
- if(addAustraliaDemo(rows)||!localStorage.getItem(storage))localStorage.setItem(storage,JSON.stringify(rows))
+ const added=addAustraliaDemo(rows)
+ if(migrateCases(rows)||added||!localStorage.getItem(storage))localStorage.setItem(storage,JSON.stringify(rows))
  return ownRows(rows)
 }
 let data=initializeRows()

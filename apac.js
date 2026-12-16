@@ -1,5 +1,6 @@
 // Fictional account portfolios. Indexes match the task assignee directory.
 const owners=['Alice Chen','Bob Wang','Charlie Li','Yue Lin','APAC Desk']
+const teamMembers=owners.slice()
 const mailboxes=['alice','bob','charlie','yue','apac'].map(n=>n+'@aia.com')
 const portfolios=['Southeast Asia','Greater China','North Asia','South Asia & Oceania','Routing review']
 const banks=['Citi','CSB','HSBC','Other clients'], domains=['citi.com','csb.com','hsbc.com'], keys=['CITI','CSB','HSBC','APAC']
@@ -12,7 +13,7 @@ const markets=[
 const regions=markets.map(([name,,aliases])=>[name,new RegExp((''+name+'|'+aliases).split('|').map(x=>/^[a-z]/i.test(x)?'(?<![a-z])'+x+'(?![a-z])':x).join('|'),'i')])
 function region(m){
  if(m.area)return m.area
- for(const text of [m.title,m.body,m.from.split('@').pop()]){
+ for(const text of [m.title,m.body,(m.from||'').split('@').pop()]){
   const matches=regions.filter(([,pattern])=>pattern.test(text))
   if(matches.length)return matches.length===1?matches[0][0]:'Multiple regions'
  }
@@ -65,11 +66,95 @@ function classify(title,body){
  return {category:ambiguous?0:first.id,signals:ranked.slice(0,3)}
 }
 const categoryName=id=>taxonomy[id-1]?.[0]||reviewName
+// Each category defines independent deliverables. Extract concrete requests from the message.
+const deliverables=[
+ [],
+ ['Check census and benefit limits','Prepare quotation and rate validity'],
+ ['Verify entity name and coverage dates','Issue and log the coverage document'],
+ ['Validate treaty setup instructions','Configure and test the cession feed'],
+ ['Validate submission totals and exceptions','Reconcile the submitted records'],
+ ['Match remittance to ledger entries','Resolve and document settlement differences'],
+ ['Verify the pool surplus calculation','Explain the allocation by entity'],
+ ['Validate claims and exposure data','Deliver an aggregated experience report'],
+ ['Reconcile intermediary performance figures','Share the broker scorecard'],
+ ['Trace reported figures to source schedules','Obtain Finance review and reply'],
+ ['Review proposed contract terms','Prepare amendment wording for approval'],
+ ['Investigate the reported service issue','Communicate and record the resolution'],
+ ['Map the current reporting process','Test and release the reporting change'],
+ ['Verify market or contact changes','Update the relevant directory'],
+ ['Review event scope and budget','Confirm event commitments'],
+ ['Validate supplier invoice and purchase order','Check approval and payment status'],
+ ['Confirm assessment scope and owner','Review evidence and record the risk decision'],
+ ['Verify requested permissions and approvals','Provision and verify access with requester']
+]
+const requests=[
+ [1,/(\d[\d,]* employees)/i,'Validate census for'],
+ [1,/indicative rates/i,'Confirm indicative rate delivery date'],
+ [2,/replacement|reissue/i,'Check replacement document against the original'],
+ [3,/(\d+(?:\.\d+)?%)/,'Verify cession rate of'],
+ [3,/quarterly/i,'Schedule quarterly submissions'],
+ [4,/acknowledge|receipt/i,'Acknowledge receipt of the file'],
+ [4,/record count/i,'Verify record count'],
+ [5,/(remittance|ledger)/i,'Trace missing cash postings for'],
+ [6,/refund/i,'Confirm expected refund date'],
+ [7,/loss ratio/i,'Calculate loss ratios by benefit type'],
+ [7,/utilization/i,'Break down utilization by benefit type'],
+ [8,/retention/i,'Compare renewal retention by broker'],
+ [8,/conversion/i,'Compare placement conversion by broker'],
+ [9,/source schedule/i,'Provide the requested source schedule'],
+ [10,/(clause \d+(?:\.\d+)*)/i,'Check current wording of'],
+ [10,/(from \d+ to \d+ (?:calendar )?days)/i,'Validate notice period change'],
+ [10,/(\d{1,2} [a-z]+ 20\d\d)/i,'Confirm proposed effective date of'],
+ [10,/marked|redline|track changes/i,'Share a redlined draft for legal review'],
+ [11,/(SR-\d+)/i,'Trace service ticket'],
+ [12,/duplicate/i,'Add duplicate detection tests'],
+ [13,/market overview/i,'Share the current market overview'],
+ [14,/speaker/i,'Confirm speaker availability'],
+ [14,/sponsor/i,'Evaluate the sponsorship package'],
+ [15,/(INV-\d+)/i,'Confirm payment date for'],
+ [16,/questionnaire/i,'Complete the due diligence questionnaire'],
+ [17,/read.only/i,'Test read-only restrictions'],
+ [17,/(AC-\d+)/i,'Check approval reference']
+]
+function buildSubtasks(m){
+ const titles=[...deliverables[m.category]]
+ const text=m.title+'\n'+m.body
+ for(const [category,pattern,label] of requests){
+  if(category!==m.category)continue
+  const match=text.match(pattern)
+  if(match)titles.push(label+(match[1]?' '+match[1]:''))
+ }
+ return titles.map((title,i)=>({id:m.category+'-'+(i+1),title,status:0,member:assignee(m)}))
+}
+function migrateCases(rows){
+ let changed=false
+ for(const m of rows){
+  if(Array.isArray(m.subtasks)){
+   for(const t of m.subtasks)if(t.member==null){t.member=assignee(m);changed=true}
+   continue
+  }
+  if(m.status===2)m.legacyClosed=true
+  m.subtasks=m.legacyClosed?[]:buildSubtasks(m)
+  delete m.step
+  changed=true
+ }
+ return changed
+}
+function validCase(m){
+ if(!Array.isArray(m.subtasks)||![0,1,2].includes(m.status)||!deliverables[m.category])return false
+ const expected=buildSubtasks(m)
+ return (m.status!==2||expected.length>0)&&expected.length===m.subtasks.length&&expected.every((s,i)=>{
+  const t=m.subtasks[i]
+  return t&&Number.isInteger(t.member)&&t.member>=0&&t.member<teamMembers.length&&t.id===s.id&&t.title===s.title&&[0,1,2].includes(t.status)&&(m.status!==2||t.status===2)
+ })
+}
 function create(from,title,body,name,time=Date.now(),status=0){
  const result=classify(title,body)
  const text=title+' '+body
  const level=/urgent|critical|escalat|today|tomorrow|within 24 hours|P[01]/i.test(text)?0:/routine|notice|inquiry|copy of|P3/i.test(text)?2:1
- return {from,title,body,name:name||from.split('@')[0],time,status,i:clientIndex(from),level,...result,type:categoryName(result.category)}
+ const m={from,title,body,name:name||from.split('@')[0],time,status,i:clientIndex(from),level,...result,type:categoryName(result.category)}
+ m.subtasks=buildSubtasks(m)
+ return m
 }
 
 const key=m=>keys[m.i]+'-'+m.id
@@ -108,8 +193,7 @@ function addAustraliaDemo(rows){
  m.demoId='AU-GL-482'
  m.id=Math.max(3017,...rows.map(row=>row.id))+1
  m.reply={body:draft(m),time:at}
- m.step=1
- m.workflowLog=[{from:1,before:0,to:1,after:1,action:1,source:'Auto reply',at}]
+ m.workflowLog=[{before:0,after:1,action:1,source:'Auto reply',at}]
  rows.unshift(m)
  return true
 }

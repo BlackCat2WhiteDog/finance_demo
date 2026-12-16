@@ -176,4 +176,4 @@ A new analyst needs reporting permissions for the regional benefits portal. The 
 
 **HSBC-3018** · Australia · yue@aia.com · [Original email](HSBC-Australia-AU-GL-482.eml)
 
-Erin Taylor requests a marked-up addendum extending the notice period in clause 12.3 of AU-GL-482 from 60 to 90 days. The simulated reply appears in Sent. The task starts in progress at step 1. Existing workspaces may assign a higher ticket number.
+Erin Taylor requests a marked-up addendum extending the notice period in clause 12.3 of AU-GL-482 from 60 to 90 days. The simulated reply appears in Sent. The task starts in progress with six independent Jira subtasks. Existing workspaces may assign a higher ticket number.

@@ -30,7 +30,14 @@ const server=spawn(process.execPath,['server.cjs'],{cwd:__dirname,env:{...proces
  const previous=await readTasks()
  const rows=previous.rows.filter(m=>!m.demoId)
  rows[0].id=3018
- rows[0].status=2
+ const invalid=structuredClone(previous)
+ invalid.rows[0].status=2
+ assert.equal((await yue.request.post(api,{headers,data:invalid})).status(),400)
+ invalid.rows[0].subtasks=[]
+ assert.equal((await yue.request.post(api,{headers,data:invalid})).status(),400)
+ rows[0].status=1
+ rows[1].subtasks.forEach(t=>t.status=2)
+ rows[1].status=2
  const saved=await yue.request.post(api,{headers,data:{version:previous.version,rows}})
  assert.equal(saved.status(),200)
  const upgraded=await readTasks()
@@ -72,10 +79,44 @@ const server=spawn(process.execPath,['server.cjs'],{cwd:__dirname,env:{...proces
  await alice.fill('.find input','CITI-3017');assert.equal(await alice.locator('.channelPost').count(),0)
  await alice.setViewportSize({width:390,height:810});await alice.click('#r-bot');await alice.click('.chips button:has-text("Show all")')
  assert.equal(await alice.evaluate(()=>document.body.scrollWidth),390)
+ const board=yue
+ board.setDefaultTimeout(5000)
+ await board.goto(base+'/jira.html#3019')
+ await board.locator('[data-member]').first().selectOption('1')
+ await board.waitForFunction(()=>!document.body.inert)
+ await board.locator('[data-member]').nth(1).selectOption('0')
+ await board.waitForFunction(()=>!document.body.inert)
+ await board.reload()
+ assert.equal(await board.locator('[data-member]').first().inputValue(),'1')
+ const card=board.locator('a[href="#3019"] .miniSub')
+ assert.equal(await card.count(),6)
+ assert.match(await card.first().innerText(),/Bob Wang/)
+ assert.match(await card.nth(1).innerText(),/Alice Chen/)
+ await bob.goto(base+'/jira.html')
+ const assigned=bob.locator('#delegated select')
+ await assigned.waitFor()
+ assert.equal(await assigned.count(),1)
+ assert.doesNotMatch(await bob.innerText('#delegated'),/Erin Taylor|AU-GL-482|Prepare amendment wording/)
+ const items=await (await bob.request.get(base+'/assigned',{headers:{'X-Workspace':'1'}})).json()
+ assert.equal(items.length,1)
+ assert.equal((await alice.request.post(base+'/assigned',{headers:{Origin:base,'X-Workspace':'0'},data:{...items[0],status:2}})).status(),403)
+ await assigned.selectOption('1')
+ await bob.waitForFunction(()=>!document.querySelector('#delegated select').disabled)
+ await assigned.selectOption('2')
+ await bob.waitForFunction(()=>!document.querySelector('#delegated select').disabled)
+ await board.reload()
+ assert.equal(await board.locator('[data-sub]').first().inputValue(),'2')
+ assert.match(await card.first().innerText(),/Done/)
+ await board.locator('[data-member]').first().selectOption('3')
+ await board.waitForFunction(()=>!document.body.inert)
+ await bob.reload()
+ assert.equal((await (await bob.request.get(base+'/assigned',{headers:{'X-Workspace':'1'}})).json()).length,0)
+ console.log('PASS: two assignees, board, status sync, access control and reassignment')
  await bob.click('button:has-text("Sign out")');await bob.waitForSelector('[name=code]')
  assert.deepEqual(errors,[])
  console.log('PASS: separate workspaces, private lookup, posts and replies, deep links, search, read-only chat, mobile, sign-out')
  }finally{if(browser)await browser.close();server.kill()}
 })().catch(e=>{console.error(e);process.exitCode=1})
+
 
 
